@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake Skill Detector · 3 Questions Per Skill</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .add-skill {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #skillInput {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        #addBtn {
+            padding: 12px 25px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        #addBtn:hover {
+            background: #764ba2;
+        }
+
+        .skills-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+            min-height: 60px;
+            padding: 10px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+
+        .skill-tag {
+            background: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 2px solid #ddd;
+            cursor: pointer;
+        }
+
+        .skill-tag.pending { border-color: #ffc107; background: #fff9e6; }
+        .skill-tag.verified { border-color: #28a745; background: #d4edda; }
+        .skill-tag.fake { border-color: #dc3545; background: #f8d7da; text-decoration: line-through; }
+
+        .remove-skill {
+            background: none;
+            border: none;
+            color: #999;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .test-area {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .skill-title {
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .question-box {
+            font-size: 18px;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .options {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .option {
+            padding: 12px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: left;
+            font-size: 16px;
+        }
+
+        .option:hover { background: #f0f0f0; }
+        .option.correct { background: #28a745; color: white; border-color: #28a745; }
+        .option.wrong { background: #dc3545; color: white; border-color: #dc3545; }
+        .option:disabled { cursor: not-allowed; opacity: 0.7; }
+
+        .progress {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 15px 0;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ddd;
+        }
+        .dot.active { background: #667eea; transform: scale(1.2); }
+        .dot.completed { background: #28a745; }
+
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+        .message.success { background: #d4edda; color: #155724; }
+        .message.warning { background: #f8d7da; color: #721c24; }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 8px;
+        }
+
+        .stat-item { text-align: center; }
+        .stat-value { font-size: 24px; font-weight: bold; color: #667eea; }
+        .stat-label { font-size: 12px; color: #666; }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .btn-primary { background: #667eea; color: white; }
+        .btn-secondary { background: #6c757d; color: white; }
+        .btn:hover { opacity: 0.9; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Fake Skill Detector</h1>
+        <div class="subtitle">Add a skill and answer 3 questions to verify</div>
+
+        <!-- Add Skill -->
+        <div class="add-skill">
+            <input type="text" id="skillInput" placeholder="Enter skill (e.g., Python, Digital Synergy, React...)" list="skills">
+            <datalist id="skills">
+                <option value="Python">
+                <option value="JavaScript">
+                <option value="React">
+                <option value="Blockchain">
+                <option value="Digital Synergy">
+                <option value="Quantum AI">
+                <option value="Machine Learning">
+                <option value="Cybersecurity">
+                <option value="HTML">
+                <option value="CSS">
+            </datalist>
+            <button id="addBtn">Add</button>
+        </div>
+
+        <!-- Skills List -->
+        <div id="skillsList" class="skills-list"></div>
+
+        <!-- Stats -->
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="totalStats">0</div>
+                <div class="stat-label">Total</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="verifiedStats">0</div>
+                <div class="stat-label">✅ Verified</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="fakeStats">0</div>
+                <div class="stat-label">❌ Fake</div>
+            </div>
+        </div>
+
+        <!-- Test Area -->
+        <div id="testArea" class="test-area" style="display: none;">
+            <div class="skill-title" id="currentSkill"></div>
+            
+            <div class="progress" id="progressDots">
+                <span class="dot active"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+            </div>
+            
+            <div id="questionBox" class="question-box"></div>
+            
+            <div id="optionsDiv" class="options"></div>
+            
+            <button id="nextBtn" class="btn btn-primary" style="display: none; width: 100%;">Next Question →</button>
+        </div>
+
+        <!-- Message -->
+        <div id="messageBox" class="message">
+            Add a skill and answer 3 questions to verify it's real
+        </div>
+
+        <!-- Buttons -->
+        <div class="buttons">
+            <button id="verifyAllBtn" class="btn btn-primary">✅ Auto Verify All</button>
+            <button id="resetBtn" class="btn btn-secondary">🔄 Reset</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== SKILL DATABASE - 10 Skills with 3 Questions Each ==========
+        const database = {
+            // REAL SKILLS (5)
+            "python": {
+                real: true,
+                questions: [
+                    { q: "What is Python primarily used for?", 
+                      options: ["Web development & Data science", "Mobile apps only", "Gaming only", "OS development"], correct: 0 },
+                    { q: "Which of these is a Python framework?", 
+                      options: ["Django", "React", "Angular", "Vue"], correct: 0 },
+                    { q: "What symbol is used for comments in Python?", 
+                      options: ["#", "//", "/*", "<!--"], correct: 0 }
+                ]
+            },
+            "javascript": {
+                real: true,
+                questions: [
+                    { q: "What is JavaScript used for?", 
+                      options: ["Web interactivity", "Database management", "Styling", "Networking"], correct: 0 },
+                    { q: "Which keyword declares a variable?", 
+                      options: ["let", "var", "const", "All of above"], correct: 3 },
+                    { q: "What is a popular JavaScript framework?", 
+                      options: ["React", "Django", "Flask", "Laravel"], correct: 0 }
+                ]
+            },
+            "react": {
+                real: true,
+                questions: [
+                    { q: "What is React?", 
+                      options: ["UI library", "Database", "Programming language", "OS"], correct: 0 },
+                    { q: "Which company created React?", 
+                      options: ["Facebook", "Google", "Microsoft", "Amazon"], correct: 0 },
+                    { q: "What is JSX?", 
+                      options: ["JavaScript XML", "Java XML", "JSON", "CSS"], correct: 0 }
+                ]
+            },
+            "html": {
+                real: true,
+                questions: [
+                    { q: "What does HTML stand for?", 
+                      options: ["HyperText Markup Language", "Hyper Tool Markup", "Home Tool Markup", "HyperText Machine Language"], correct: 0 },
+                    { q: "Which tag is for largest heading?", 
+                      options: ["<h1>", "<h6>", "<head>", "<header>"], correct: 0 },
+                    { q: "What tag creates a link?", 
+                      options: ["<a>", "<link>", "<href>", "<url>"], correct: 0 }
+                ]
+            },
+            "css": {
+                real: true,
+                questions: [
+                    { q: "What is CSS for?", 
+                      options: ["Styling", "Logic", "Database", "Server"], correct: 0 },
+                    { q: "How to select id 'header'?", 
+                      options: ["#header", ".header", "header", "*header"], correct: 0 },
+                    { q: "Which changes text color?", 
+                      options: ["color", "text-color", "font-color", "background"], correct: 0 }
+                ]
+            },
+            
+            // FAKE SKILLS (5)
+            "digital synergy": {
+                real: false,
+                questions: [
+                    { q: "Is 'Digital Synergy' a programming language?", 
+                      options: ["No, it's buzzword", "Yes, like Python", "Yes, like Java", "Yes, like C++"], correct: 0 },
+                    { q: "What company created 'Digital Synergy'?", 
+                      options: ["No one - it's made up", "Google", "Microsoft", "Apple"], correct: 0 },
+                    { q: "What certification exists for it?", 
+                      options: ["None - it's fake", "Cisco", "AWS", "Google"], correct: 0 }
+                ]
+            },
+            "quantum ai": {
+                real: false,
+                questions: [
+                    { q: "Is 'Quantum AI' a real technology?", 
+                      options: ["No, it's marketing", "Yes, by Google", "Yes, by IBM", "Yes, by Microsoft"], correct: 0 },
+                    { q: "What is it used for?", 
+                      options: ["It's not real", "Quantum computing", "AI", "Both"], correct: 0 },
+                    { q: "When was it invented?", 
+                      options: ["It wasn't - buzzword", "2020", "2018", "2015"], correct: 0 }
+                ]
+            },
+            "synergistic blockchain": {
+                real: false,
+                questions: [
+                    { q: "What is 'Synergistic Blockchain'?", 
+                      options: ["Made-up term", "Crypto", "Smart contract", "Database"], correct: 0 },
+                    { q: "Which whitepaper introduced it?", 
+                      options: ["No whitepaper", "Bitcoin", "Ethereum", "IBM"], correct: 0 },
+                    { q: "What problem does it solve?", 
+                      options: ["No real problem", "Scalability", "Security", "Speed"], correct: 0 }
+                ]
+            },
+            "holistic technology": {
+                real: false,
+                questions: [
+                    { q: "Is 'Holistic Technology' a real skill?", 
+                      options: ["No, buzzword", "Yes, in IT", "Yes, in business", "Yes, everywhere"], correct: 0 },
+                    { q: "What degree do you need?", 
+                      options: ["No degree exists", "Computer Science", "Business", "Engineering"], correct: 0 },
+                    { q: "Who teaches it?", 
+                      options: ["No one - fake", "MIT", "Stanford", "Harvard"], correct: 0 }
+                ]
+            },
+            "nano ai": {
+                real: false,
+                questions: [
+                    { q: "What is 'Nano AI'?", 
+                      options: ["Marketing term", "Tiny robots", "Small AI", "Phone AI"], correct: 0 },
+                    { q: "Is it a real technology?", 
+                      options: ["No, it's buzzword", "Yes, in phones", "Yes, in medicine", "Yes, in robots"], correct: 0 },
+                    { q: "What company sells it?", 
+                      options: ["None - not real", "Apple", "Samsung", "Google"], correct: 0 }
+                ]
+            }
+        };
+
+        // ========== APP STATE ==========
+        let skills = [];                 // [{ name, real, status, questions, answers }]
+        let currentIndex = -1;           // Which skill being tested
+        let currentQ = 0;                // Current question index (0,1,2)
+
+        // ========== DOM ELEMENTS ==========
+        const skillInput = document.getElementById('skillInput');
+        const addBtn = document.getElementById('addBtn');
+        const skillsList = document.getElementById('skillsList');
+        const testArea = document.getElementById('testArea');
+        const currentSkill = document.getElementById('currentSkill');
+        const questionBox = document.getElementById('questionBox');
+        const optionsDiv = document.getElementById('optionsDiv');
+        const nextBtn = document.getElementById('nextBtn');
+        const messageBox = document.getElementById('messageBox');
+        const progressDots = document.getElementById('progressDots');
+        const totalStats = document.getElementById('totalStats');
+        const verifiedStats = document.getElementById('verifiedStats');
+        const fakeStats = document.getElementById('fakeStats');
+        const verifyAllBtn = document.getElementById('verifyAllBtn');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // ========== HELPER FUNCTIONS ==========
+        function normalize(name) {
+            return name.trim().toLowerCase();
+        }
+
+        function findInDatabase(name) {
+            const normalized = normalize(name);
+            
+            // Check direct match
+            if (database[normalized]) {
+                return database[normalized];
+            }
+            
+            // Check if it's a known real skill
+            const realSkills = ['python', 'javascript', 'react', 'html', 'css', 'java', 'c++', 'sql'];
+            if (realSkills.includes(normalized)) {
+                return {
+                    real: true,
+                    questions: [
+                        { q: `Is ${name} a real programming skill?`, options: ["Yes", "No", "Maybe", "Not sure"], correct: 0 },
+                        { q: `Do companies use ${name}?`, options: ["Yes, widely", "No", "Rarely", "Not sure"], correct: 0 },
+                        { q: `Should you learn ${name}?`, options: ["Yes", "No", "Maybe", "Depends"], correct: 0 }
+                    ]
+                };
+            }
+            
+            // Default - treat as fake
+            return {
+                real: false,
+                questions: [
+                    { q: `Is "${name}" a real skill?`, options: ["No, it's fake", "Yes, it's real", "Not sure", "It's a buzzword"], correct: 0 },
+                    { q: `What company created "${name}"?`, options: ["No one - it's fake", "Google", "Microsoft", "Apple"], correct: 0 },
+                    { q: `What certification exists for "${name}"?`, options: ["None", "Cisco", "AWS", "Google"], correct: 0 }
+                ]
+            };
+        }
+
+        function updateStats() {
+            const total = skills.length;
+            const verified = skills.filter(s => s.status === 'verified').length;
+            const fake = skills.filter(s => s.status === 'fake').length;
+            
+            totalStats.textContent = total;
+            verifiedStats.textContent = verified;
+            fakeStats.textContent = fake;
+        }
+
+        function renderSkills() {
+            skillsList.innerHTML = '';
+            skills.forEach((skill, index) => {
+                const tag = document.createElement('span');
+                tag.className = `skill-tag ${skill.status}`;
+                tag.innerHTML = `
+                    ${skill.name}
+                    <button class="remove-skill" onclick="removeSkill(${index})">×</button>
+                `;
+                tag.onclick = (e) => {
+                    if (!e.target.classList.contains('remove-skill')) {
+                        selectSkill(index);
+                    }
+                };
+                skillsList.appendChild(tag);
+            });
+            updateStats();
+        }
+
+        // ========== MAIN FUNCTIONS ==========
+        function addSkill() {
+            const name = skillInput.value.trim();
+            if (!name) {
+                alert('Enter a skill name');
+                return;
+            }
+            
+            if (skills.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+                alert('Skill already added');
+                return;
+            }
+            
+            const data = findInDatabase(name);
+            
+            skills.push({
+                name: name,
+                real: data.real,
+                status: 'pending',
+                questions: data.questions,
+                answers: [null, null, null]
+            });
+            
+            skillInput.value = '';
+            renderSkills();
+            
+            // Auto-select new skill
+            currentIndex = skills.length - 1;
+            currentQ = 0;
+            showTestArea();
+        }
+
+        function selectSkill(index) {
+            currentIndex = index;
+            currentQ = 0;
+            showTestArea();
+        }
+
+        function showTestArea() {
+            if (currentIndex < 0 || currentIndex >= skills.length) {
+                testArea.style.display = 'none';
+                return;
+            }
+            
+            const skill = skills[currentIndex];
+            testArea.style.display = 'block';
+            currentSkill.textContent = `Testing: ${skill.name}`;
+            
+            // Update progress dots
+            const dots = progressDots.children;
+            for (let i = 0; i < 3; i++) {
+                dots[i].className = 'dot';
+                if (i < currentQ) dots[i].classList.add('completed');
+                if (i === currentQ) dots[i].classList.add('active');
+            }
+            
+            // Show current question
+            const question = skill.questions[currentQ];
+            questionBox.textContent = question.q;
+            
+            // Show options
+            optionsDiv.innerHTML = '';
+            question.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'option';
+                btn.textContent = `${String.fromCharCode(65 + idx)}. ${opt}`;
+                btn.onclick = () => answerQuestion(idx);
+                optionsDiv.appendChild(btn);
+            });
+            
+            nextBtn.style.display = 'none';
+            messageBox.className = 'message';
+            messageBox.textContent = `Question ${currentQ + 1} of 3`;
+        }
+
+        function answerQuestion(selected) {
+            const skill = skills[currentIndex];
+            const question = skill.questions[currentQ];
+            const correct = selected === question.correct;
+            
+            // Store answer
+            skill.answers[currentQ] = correct;
+            
+            // Disable all options and show correct/wrong
+            const options = document.querySelectorAll('.option');
+            options.forEach((btn, idx) => {
+                btn.disabled = true;
+                if (idx === question.correct) btn.classList.add('correct');
+                if (idx === selected && selected !== question.correct) btn.classList.add('wrong');
+            });
+            
+            // Update progress dot
+            progressDots.children[currentQ].classList.add('completed');
+            
+            // If this was last question, determine final status
+            if (currentQ === 2) {
+                const allCorrect = skill.answers.every(ans => ans === true);
+                
+                if (allCorrect) {
+                    skill.status = skill.real ? 'verified' : 'fake';
+                } else {
+                    skill.status = skill.real ? 'fake' : 'verified';
+                }
+                
+                renderSkills();
+                
+                if (skill.status === 'verified') {
+                    messageBox.className = 'message success';
+                    messageBox.innerHTML = `✅ "${skill.name}" is VERIFIED! You know your stuff!`;
+                } else {
+                    messageBox.className = 'message warning';
+                    messageBox.innerHTML = `❌ "${skill.name}" seems FAKE. Be honest on your resume!`;
+                }
+                
+                nextBtn.style.display = 'none';
+            } else {
+                // Show next button
+                nextBtn.style.display = 'block';
+                messageBox.textContent = 'Answer recorded! Click Next →';
+            }
+        }
+
+        function nextQuestion() {
+            currentQ++;
+            showTestArea();
+        }
+
+        function removeSkill(index) {
+            skills.splice(index, 1);
+            if (currentIndex >= skills.length) {
+                currentIndex = skills.length - 1;
+            }
+            if (skills.length === 0) {
+                testArea.style.display = 'none';
+                messageBox.className = 'message';
+                messageBox.innerHTML = 'Add a skill and answer 3 questions to verify it\'s real';
+            } else if (currentIndex >= 0) {
+                showTestArea();
+            }
+            renderSkills();
+        }
+
+        function verifyAll() {
+            const pending = skills.filter(s => s.status === 'pending');
+            if (pending.length === 0) {
+                alert('No pending skills!');
+                return;
+            }
+            
+            pending.forEach(skill => {
+                skill.status = skill.real ? 'verified' : 'fake';
+            });
+            
+            renderSkills();
+            messageBox.className = 'message success';
+            messageBox.innerHTML = `✅ Auto-verified ${pending.length} skills!`;
+            
+            if (currentIndex >= 0) showTestArea();
+        }
+
+        function resetAll() {
+            skills = [];
+            currentIndex = -1;
+            testArea.style.display = 'none';
+            renderSkills();
+            messageBox.className = 'message';
+            messageBox.innerHTML = 'Add a skill and answer 3 questions to verify it\'s real';
+        }
+
+        // ========== EVENT LISTENERS ==========
+        addBtn.addEventListener('click', addSkill);
+        nextBtn.addEventListener('click', nextQuestion);
+        verifyAllBtn.addEventListener('click', verifyAll);
+        resetBtn.addEventListener('click', resetAll);
+        
+        skillInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addSkill();
+        });
+
+        // Expose removeSkill globally
+        window.removeSkill = removeSkill;
+
+        // Initialize
+        renderSkills();
+    </script>
+</body>
+</html>
